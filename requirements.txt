@@ -1,0 +1,41 @@
+# Лабораторна робота №7 — Dockerfile і Docker Compose
+
+Потрібен Docker Desktop (або Docker Engine + Compose plugin). Команди — з кореня `lab7-docker`.
+
+## Перевірка Docker
+    docker version
+    docker compose version
+    docker run --rm hello-world
+
+## Частина A — Dockerfile
+    docker build -t lab7-web:1.0 .
+    docker image ls
+    docker run --rm -p 8080:8000 lab7-web:1.0     # / працює, /students -> 503 (db немає)
+
+## Частина B — Compose
+    docker compose config
+    docker compose config --services              # db, web
+    docker compose up --build -d
+    docker compose ps
+    curl http://localhost:8080/
+    curl http://localhost:8080/students
+    docker compose logs web
+    docker compose exec web python -c "import os; print(os.getenv('DB_HOST'))"
+    docker compose exec web python -c "import socket; print(socket.gethostbyname('db'))"
+    docker compose exec db psql -U student -d university
+
+## Persistence
+    docker compose down      # volume зберігається
+    docker compose up -d
+    docker compose down -v   # volume видаляється -> init.sql виконається заново
+    docker compose up -d
+
+## Самостійна модифікація (розділ 12)
+- `.env`: `APP_TITLE=Student Service - Ivanenko` (замініть на своє прізвище)
+- `db/init.sql`: додано студента Olha Tkachenko (olha@example.com)
+- Порядок: `docker compose down -v` -> `docker compose up --build -d` -> перевірити `/` і `/students`
+  (очікується 4 студенти і новий APP_TITLE).
+- Чому потрібен `down -v`: скрипти з `/docker-entrypoint-initdb.d` PostgreSQL виконує лише при
+  створенні порожньої data directory. Якщо volume `postgres_data` уже існує, зміни в init.sql ігноруються.
+
+Порт 8080 зайнятий? Змініть у compose.yaml `"8080:8000"` на `"8081:8000"`.
